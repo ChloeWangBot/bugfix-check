@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>证明你的 bug 真的修好了</title>
+<meta name="description" content="带一个最近修过的 bug，拿走一条旧版失败、新版通过的测试，外加一份书面复核。">
+<style>
+:root{--bg:#f7f5ef;--ink:#111;--sub:#555;--line:#cfcbc0;--ok:#077a3d;--bad:#c92a1a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin:auto;padding:0 20px}
+h1{font-size:clamp(36px,6.4vw,64px);line-height:1.15;margin:0 0 20px;font-weight:800}
+h2{font-size:clamp(26px,3.6vw,36px);line-height:1.25;margin:0 0 20px;font-weight:800}
+h3{font-size:20px;margin:0 0 4px}p{margin:0 0 16px;max-width:36em}
+.hero{padding:56px 0 64px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:center}
+.price{font-size:20px;font-weight:700}
+section{padding:56px 0;border-top:2px solid var(--ink)}
+button{font-family:inherit;font-size:17px;line-height:1.2;font-weight:700;min-height:48px;padding:0 20px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:10px;cursor:pointer}
+button[aria-pressed=true],.main{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--ok);outline-offset:3px}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px 11px 0;border-bottom:1px solid var(--line)}
+th{font-size:15px;color:var(--sub);font-weight:400}td:last-child,th:last-child{text-align:right;padding-right:0;white-space:nowrap}
+.r{display:inline-block;color:#fff;border-radius:7px;padding:2px 12px;font-weight:700}.y{background:var(--ok)}.n{background:var(--bad)}
+#sum{font-weight:700;font-size:19px;margin:16px 0 0}
+label{display:block;margin:20px 0 6px;font-size:16px}
+input,textarea{width:100%;font-family:inherit;font-size:17px;line-height:1.6;padding:10px 14px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink)}
+code,pre{font-family:Menlo,Consolas,"PingFang SC",monospace;font-size:15px}pre{background:var(--ink);color:#fff;padding:20px;border-radius:12px;overflow-x:auto;line-height:1.6}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}.g p{margin:0}.two{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+ul{margin:0;padding-left:1.2em}li{margin-bottom:8px}summary{cursor:pointer;font-weight:700;padding:12px 0}
+.end{background:var(--ink);color:#fff;padding:64px 0}.end button{border-color:#fff;background:#fff;color:var(--ink)}.end textarea{border-color:#fff}
+#msg{min-height:1.7em;margin:12px 0 0}
+@media(max-width:800px){.hero,.g,.two{grid-template-columns:minmax(0,1fr);gap:28px}.hero{padding:36px 0 44px}section{padding:44px 0}}
+</style></head><body>
+<main><div class="w">
+<div class="hero"><div>
+<h1>证明你的 bug <span style="white-space:nowrap">真的修好了</span></h1>
+<p>带一个你最近修过的 bug，拿走一条能重复跑的测试：旧版失败，新版通过。我再书面告诉你，它有没有真的测到原来的问题。</p>
+<p class="price">299 元内测，首批 5 席</p>
+<button class="main" id="go">看怎么报名</button>
+</div><div>
+<div class="sw" role="group" aria-label="选择版本"><button id="old" aria-pressed="true">跑旧版</button><button id="new" aria-pressed="false">跑新版</button></div>
+<table><thead><tr><th>发给 AI 的消息</th><th>应该存档</th><th>结果</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="sum" aria-live="polite"></p>
+</div></div>
+
+<section><h2>这是我自己的 bug</h2>
+<div class="two"><div>
+<p>我给自己的 AI 写过两个口令：消息以「#记」或「#存」开头，就只存档，不叫醒 AI。</p>
+<p>27 天里我发了 2154 条消息，一次都没用过它。后来一测，才发现它连「#记 买牛奶」都认不出来。</p>
+<p>原因是 <code>\b</code>：在 JavaScript 里，它只认英文字母、数字和下划线的边界。</p>
+<label for="try">自己输一句试试</label><input id="try" value="#记 买牛奶" autocomplete="off"><p id="out" aria-live="polite" style="margin-top:12px"></p>
+</div><div>
+<pre>// 旧版
+/^#(记|存)\b/
+
+// 新版
+/^#(记|存)(?=\s|$)/</pre>
+<h3>我的复核：测到了</h3>
+<p>旧版失败的 3 项，都是口令没被识别，和原问题一致，不是运行报错。</p>
+<h3>还漏一条</h3>
+<p>口令后面直接跟标点，例如「#记：买牛奶」。新版会当成普通消息，是否符合预期需要先定下来。</p>
+</div></div>
+<details><summary>查看完整测试文件</summary><pre id="src"></pre></details>
+</section>
+
+<section><h2>你会拿到三样东西</h2><div class="g">
+<div><h3>一条测试</h3><p>能重复跑，以后改代码时还能用。</p></div>
+<div><h3>两份结果</h3><p>同一条测试在旧版和新版上的完整输出。</p></div>
+<div><h3>书面复核</h3><p>测到了什么、漏了什么、下一条该测什么。</p></div>
+</div></section>
+
+<section><h2>怎么进行</h2><div class="g">
+<div><h3>你先跑，约 20 分钟</h3><p>我给你一段指令，你的 AI 照着写测试，在两个版本上各跑一遍。</p></div>
+<div><h3>发给我三样</h3><p>bug 的一句话描述、测试文件、两份结果。不用给我完整代码。</p></div>
+<div><h3>我用文字回复</h3><p>有遗漏就告诉你补哪一条，补完再看一次。</p></div>
+</div></section>
+
+<section><div class="two"><div><h2>适合</h2><ul><li>用 AI 写代码，经常听它说「已修复」，心里却没底</li><li>个人项目或开源项目</li><li>bug 能在本机用命令复现，两个版本都能运行</li></ul></div>
+<div><h2>不适合</h2><ul><li>已经习惯写回归测试，你不需要我</li><li>雇主或客户的代码、数据和密钥，请不要发来</li></ul></div></div></section>
+
+<section><h2>没测到问题，全额退</h2><p>三样东西少一样，或者复核结论是「没测到原来的问题」，补一次后仍没解决，299 元全部退还。</p></section>
+</div></main>
+
+<div class="end" id="join"><div class="w"><h2>报名</h2><p>把下面几行填好，回到你看到这个页面的帖子，私信发给我。我确认适合后，你再付款。</p>
+<label for="form">报名内容</label><textarea id="form" rows="5">我想报名 bug 复核内测
+使用的语言：
+bug 是什么：
+旧版还能运行吗：
+是个人项目还是开源项目：</textarea>
+<p style="margin-top:16px"><button id="copy">复制报名内容</button></p><p id="msg" role="status"></p></div></div>
+<script>{
+const $=i=>document.getElementById(i),re={old:/^#(记|存)\b/,new:/^#(记|存)(?=\s|$)/};
+const cases=[['#记 买牛奶',true],['#存 这张图',true],['#记',true],['#记录一下今天的事',false],['帮我记 买牛奶',false]];
+const run=v=>{let bad=0;$('rows').replaceChildren(...cases.map(([s,want])=>{const ok=re[v].test(s)===want;if(!ok)bad++;
+ const tr=document.createElement('tr');[s,want?'是':'否'].forEach(x=>{const d=document.createElement('td');d.textContent=x;tr.append(d)});
+ const d=document.createElement('td'),b=document.createElement('span');b.className='r '+(ok?'y':'n');b.textContent=ok?'通过':'失败';d.append(b);tr.append(d);return tr}));
+ $('sum').textContent=bad?`旧版：5 项里失败 ${bad} 项`:'新版：5 项全部通过';for(const k of['old','new'])$(k).setAttribute('aria-pressed',k===v)};
+$('old').onclick=()=>run('old');$('new').onclick=()=>run('new');run('old');
+const w=b=>b?'会存档':'当成普通消息';const tryit=()=>{const s=$('try').value;$('out').textContent=`旧版：${w(re.old.test(s))}。新版：${w(re.new.test(s))}。`};
+$('try').oninput=tryit;tryit();
+$('go').onclick=()=>$('join').scrollIntoView();
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('form').value);$('msg').textContent='已复制'}catch{$('form').select();$('msg').textContent='没能自动复制，内容已选中，请手动复制'}};
+$('src').textContent="// 用法：node 测试.mjs ./修之前.mjs\nimport assert from 'node:assert/strict';\nconst { isArchive } = await import(new URL(process.argv[2], import.meta.url));\nconst cases = [\n  ['#记 买牛奶', true],\n  ['#存 这张图', true],\n  ['#记', true],\n  ['#记录一下今天的事', false],\n  ['帮我记 买牛奶', false],\n];\nlet bad = 0;\nfor (const [text, want] of cases) {\n  const got = isArchive(text);\n  if (got !== want) bad++;\n  console.log(got === want ? '通过' : '失败', JSON.stringify(text), '期望', want, '实际', got);\n}\nassert.equal(bad, 0, `${bad} 条不符合预期`);\n";
+}</script></body></html>
